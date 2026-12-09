@@ -4,12 +4,36 @@ import sprites
 from enemy import Enemy
 from weapon import Weapon
 from weapon import AOEWeapon
+import random
 
 SCREEN_WIDTH = 900
 SCREEN_HEIGHT = 600
 FPS = 60
 
-
+def Spawn(enemygroup, enemylist, difficulty =0):
+    i=0
+    if len(enemylist) >=100:
+        i=1000000000000
+    while(i<5+difficulty):
+        choice=random.randint(1,6)
+        spacex=random.randint(1,900)
+        spacey=random.randint(1,600)
+        match choice:
+            case 1:
+                enemy=Enemy(sprites.GoblinSprite((SCREEN_WIDTH+spacex,SCREEN_HEIGHT+spacey)), 10+difficulty, 1+difficulty/5, 20+difficulty)
+            case 2:
+                enemy=Enemy(sprites.OrcSprite((SCREEN_WIDTH+spacex,SCREEN_HEIGHT+spacey)), 20+difficulty, 1+difficulty/15, 100+difficulty*2)
+            case 3:
+                enemy=Enemy(sprites.SlimeSprite((SCREEN_WIDTH+spacex,SCREEN_HEIGHT+spacey)), 15+difficulty, 1+difficulty/10, 50+difficulty*1.5)
+            case 4:
+                enemy=Enemy(sprites.GoblinSprite((0-spacex,0-spacey)), 10+difficulty, 1+difficulty/5)
+            case 5:
+                enemy=Enemy(sprites.OrcSprite((0-spacex,0-spacey)), 20+difficulty, 1+difficulty/15)
+            case 6:
+                enemy=Enemy(sprites.SlimeSprite((0-spacex,0-spacey)), 15+difficulty, 1+difficulty/10)
+        enemygroup.add(enemy.sprite)
+        enemylist.append(enemy)
+        i+=1
 def main():
     pygame.init()
 
@@ -35,6 +59,7 @@ def main():
     cooldown=30,
     speed=8,
     projectile_sprite_class=sprites.BulletSprite,
+    targeting ="nearest"
     )
 
     rock_weapon = Weapon(
@@ -45,6 +70,7 @@ def main():
     speed=5,
     projectile_sprite_class=sprites.BoulderSprite,
     piercing=True,
+    targeting="random"
     )
 
     fire_weapon = AOEWeapon(
@@ -52,15 +78,19 @@ def main():
     projectile_group=aoes,
     damage=30,
     cooldown=90,
-    radius=100,
+    radius=64,
     duration=200
     )
     player.weapons.extend([bullet_weapon, rock_weapon, fire_weapon])
-
+    goblin = Enemy(goblinsprite, damage=10, speed=1)
+    enemies = [goblin]
     running = True
+    spawntimer=0
+    difficulty=0
+    xp=0
+    lvl=10
     while running:
-        goblin = Enemy(goblinsprite, damage=10, speed=1)
-        enemies = [goblin]
+        
         
         # Handle window events.
         for event in pygame.event.get():
@@ -69,10 +99,15 @@ def main():
         
         # Read keyboard input once per frame.
         keys = pygame.key.get_pressed()
-        player.update(keys, screen.get_rect())
+        player.update(keys, screen.get_rect(), enemies)
         projectiles.update(screen.get_rect())
         aoes.update()
-
+        if spawntimer>0:
+            spawntimer-=1
+        if spawntimer<=0:
+            spawntimer=300-difficulty
+            Spawn(allsprites, enemies, difficulty)
+            difficulty+=1
         for enemy in enemies:
             enemy.update(player)
 
@@ -108,9 +143,12 @@ def main():
             if enemy.is_dead():
                 enemy.sprite.kill()
                 enemies.remove(enemy)
-
-        if goblin in enemies and goblin.collides_with(player):
-            print("collide")
+                xp+=1
+            if xp>=lvl:
+                print("level")
+                player.levelup()
+                lvl*=1.25
+        
         # Draw the current frame.
         screen.fill((25, 25, 35))
         allsprites.draw(screen)

@@ -7,9 +7,10 @@ class Player:
         self.health = health
         self.dmgmod = dmgmod
         self.speed = speed
+        self.cooldownmod = 1
         self.weapons = weapons if weapons is not None else []
 
-    def update(self, keys, screen_rect):
+    def update(self, keys, screen_rect, enemies):
         movement = pygame.Vector2(0, 0)
 
         if keys[pygame.K_a] or keys[pygame.K_LEFT]:
@@ -27,10 +28,17 @@ class Player:
         self.sprite.rect.clamp_ip(screen_rect)
 
         for current_weapon in self.weapons:
-            current_weapon.update()
+            current_weapon.update(enemies)
 
     def take_damage(self, amount):
         self.health -= amount
 
     def getdmgmod(self):
         return self.dmgmod
+    def getcooldownmod(self):
+        return self.cooldownmod
+    def levelup(self):
+        self.health*=1.10
+        self.dmgmod*=1.10
+        self.speed*=1.10
+        self.cooldownmod*=0.9
